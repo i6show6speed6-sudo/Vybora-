@@ -35,7 +35,7 @@ jobs:
           fi
           echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
 
-            - name: Build debug APK
+      - name: Build debug APK
         run: |
           cp project/debug.keystore "$PROJECT_DIR/debug.keystore"
           cd "$PROJECT_DIR"
