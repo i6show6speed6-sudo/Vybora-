@@ -34,7 +34,21 @@ jobs:
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
-
+      - name: Add Compose FlowRow dependency
+        run: |
+          BUILD_FILE=$(find "$PROJECT_DIR" -type f -name "build.gradle.kts" | grep "/app/" | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "App Gradle file not found"
+            exit 1
+          fi
+          if ! grep -q "androidx.compose.foundation:foundation-layout" "$BUILD_FILE"; then
+            if grep -q "libs.androidx.compose.bom" "$BUILD_FILE"; then
+              sed -i '/libs.androidx.compose.bom/a\    implementation("androidx.compose.foundation:foundation-layout")' "$BUILD_FILE"
+            else
+              echo "Compose BOM not found; stopping safely"
+              exit 1
+            fi
+          fi
       - name: Configure Supabase
         env:
           SUPABASE_URL: https://oswkqequpsbbszunqqpp.supabase.co 
