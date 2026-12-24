@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'vybora-updated-integrations-photo-fix.zip'
+      - 'vybora-updated-integrations-photo-fix-new.zip'
       - '.github/workflows/android.yml'
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
 
       - name: Find corrected source ZIP
         run: |
-          ZIP=$(find . -maxdepth 1 -name 'vybora-updated-integrations-photo-fix.zip' -print -quit)
+          ZIP=$(find . -maxdepth 1 -name 'vybora-updated-integrations-photo-fix-new.zip' -print -quit)
           if [ -z "$ZIP" ]; then
             echo "Corrected source ZIP not found"
             exit 1
