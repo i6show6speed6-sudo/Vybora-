@@ -1,11 +1,11 @@
-
-name: Build Vybora Android APK
+name: Build Vybora APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    paths:
+      - 'vybora-updated-integrations-photo-fix.zip'
+      - '.github/workflows/android.yml'
 
 jobs:
   build:
@@ -15,59 +15,30 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Find corrected source ZIP
+        run: |
+          ZIP=$(find . -maxdepth 1 -name 'vybora-updated-integrations-photo-fix.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "Corrected source ZIP not found"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP" -d source
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Vybora project
+      - name: Build APK
         run: |
-          unzip -o vybora-with-debug-keystore.zip -d project
-          unzip -o vybora-updated-integrations.zip -d project
-
-      - name: Find Android project
-        run: |
-          GRADLEW=$(find project -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
-      - name: Add Compose FlowRow dependency
-        run: |
-          BUILD_FILE=$(find "$PROJECT_DIR" -type f -name "build.gradle.kts" | grep "/app/" | head -n 1)
-          if [ -z "$BUILD_FILE" ]; then
-            echo "App Gradle file not found"
-            exit 1
-          fi
-          if ! grep -q "androidx.compose.foundation:foundation-layout" "$BUILD_FILE"; then
-            if grep -q "libs.androidx.compose.bom" "$BUILD_FILE"; then
-              sed -i '/libs.androidx.compose.bom/a\    implementation("androidx.compose.foundation:foundation-layout")' "$BUILD_FILE"
-            else
-              echo "Compose BOM not found; stopping safely"
-              exit 1
-            fi
-          fi
-      - name: Configure Supabase
-        env:
-          SUPABASE_URL: https://oswkqequpsbbszunqqpp.supabase.co 
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          test -n "$SUPABASE_URL" || (echo "Missing SUPABASE_URL secret" && exit 1)
-          test -n "$SUPABASE_ANON_KEY" || (echo "Missing SUPABASE_ANON_KEY secret" && exit 1)
-          printf 'SUPABASE_URL=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > "$PROJECT_DIR/.env"
-
-      - name: Build debug APK
-        run: |
-          cp project/debug.keystore "$PROJECT_DIR/debug.keystore"
-          cd "$PROJECT_DIR"
+          cd source
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Vybora-debug-APK
-          path: project/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          path: source/app/build/outputs/apk/debug/app-debug.apk
