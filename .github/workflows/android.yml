@@ -1,0 +1,47 @@
+
+name: Build Vybora APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vybora-updated-integrations-photo-fix.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find corrected source ZIP
+        run: |
+          ZIP=$(find . -maxdepth 1 -name 'vybora-updated-integrations-photo-fix.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "Corrected source ZIP not found"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP" -d source
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        run: |
+          cd source
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vybora-debug-APK
+          path: source/app/build/outputs/apk/debug/app-debug.apk
